@@ -1310,7 +1310,6 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             
             drawBackground();
-            drawGround();
             drawExits();
             drawLocations();
             drawItems();
@@ -1336,11 +1335,6 @@
             ctx.lineTo(canvas.width, canvas.height * 0.75);
             ctx.stroke();
             ctx.setLineDash([]);
-        }
-        
-        function drawGround() {
-            ctx.fillStyle = '#808080';
-            ctx.fillRect(0, canvas.height * 0.5, canvas.width, 20);
         }
         
         function drawLocations() {
@@ -1480,10 +1474,12 @@
             });
             
             currentMapData.locations.forEach(loc => {
-                const horizontalDist = Math.abs(playerX - loc.x);
-                const verticalDist = Math.abs(playerY - loc.y);
+                const dist = Math.sqrt(
+                    Math.pow(playerX - loc.x, 2) + 
+                    Math.pow(playerY - loc.y, 2)
+                );
                 
-                if (horizontalDist < 80 && verticalDist < 200) {
+                if (dist < 60) {
                     const interaction = locationInteractions[loc.type];
                     if (interaction) {
                         const choices = interaction.choices.map(c => ({
@@ -1496,19 +1492,23 @@
             });
             
             currentMapData.npcs.forEach(npc => {
-                const horizontalDist = Math.abs(playerX - npc.x);
-                const verticalDist = Math.abs(playerY - npc.y);
+                const dist = Math.sqrt(
+                    Math.pow(playerX - npc.x, 2) + 
+                    Math.pow(playerY - npc.y, 2)
+                );
                 
-                if (horizontalDist < 70 && verticalDist < 150) {
+                if (dist < 55) {
                     handleNPCInteraction(npc);
                 }
             });
             
             currentMapData.exits.forEach(exit => {
-                const horizontalDist = Math.abs(playerX - exit.x);
-                const verticalDist = Math.abs(playerY - exit.y);
+                const dist = Math.sqrt(
+                    Math.pow(playerX - exit.x, 2) + 
+                    Math.pow(playerY - exit.y, 2)
+                );
                 
-                if (horizontalDist < 70 && verticalDist < 150) {
+                if (dist < 55) {
                     changeMap(exit.to);
                 }
             });
@@ -1527,26 +1527,6 @@
         }
         
         function getClickedElement(x, y) {
-            for (const loc of currentMapData.locations) {
-                const dist = Math.sqrt(Math.pow(x - loc.x, 2) + Math.pow(y - loc.y, 2));
-                if (dist < 60) return { type: 'location', data: loc };
-            }
-            
-            for (const npc of currentMapData.npcs) {
-                const dist = Math.sqrt(Math.pow(x - npc.x, 2) + Math.pow(y - npc.y, 2));
-                if (dist < 50) return { type: 'npc', data: npc };
-            }
-            
-            for (const item of currentMapData.items) {
-                const dist = Math.sqrt(Math.pow(x - item.x, 2) + Math.pow(y - item.y, 2));
-                if (dist < 40) return { type: 'item', data: item };
-            }
-            
-            for (const exit of currentMapData.exits) {
-                const dist = Math.sqrt(Math.pow(x - exit.x, 2) + Math.pow(y - exit.y, 2));
-                if (dist < 50) return { type: 'exit', data: exit };
-            }
-            
             return null;
         }
         
@@ -1558,16 +1538,8 @@
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
             
-            const clicked = getClickedElement(x, y);
-            
-            if (clicked) {
-                gameState.targetX = clicked.data.x;
-                gameState.targetY = Math.max(canvas.height * 0.55, Math.min(canvas.height * 0.9, clicked.data.y + 100));
-            } else {
-                gameState.targetX = x;
-                gameState.targetY = Math.max(canvas.height * 0.55, Math.min(canvas.height * 0.9, y));
-            }
-            
+            gameState.targetX = Math.max(30, Math.min(canvas.width - 30, x));
+            gameState.targetY = Math.max(30, Math.min(canvas.height - 30, y));
             gameState.isMoving = true;
         });
         
