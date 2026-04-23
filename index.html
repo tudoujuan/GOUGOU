@@ -1480,12 +1480,10 @@
             });
             
             currentMapData.locations.forEach(loc => {
-                const dist = Math.sqrt(
-                    Math.pow(playerX - loc.x, 2) + 
-                    Math.pow(playerY - loc.y, 2)
-                );
+                const horizontalDist = Math.abs(playerX - loc.x);
+                const verticalDist = Math.abs(playerY - loc.y);
                 
-                if (dist < 60) {
+                if (horizontalDist < 80 && verticalDist < 200) {
                     const interaction = locationInteractions[loc.type];
                     if (interaction) {
                         const choices = interaction.choices.map(c => ({
@@ -1498,23 +1496,19 @@
             });
             
             currentMapData.npcs.forEach(npc => {
-                const dist = Math.sqrt(
-                    Math.pow(playerX - npc.x, 2) + 
-                    Math.pow(playerY - npc.y, 2)
-                );
+                const horizontalDist = Math.abs(playerX - npc.x);
+                const verticalDist = Math.abs(playerY - npc.y);
                 
-                if (dist < 50) {
+                if (horizontalDist < 70 && verticalDist < 150) {
                     handleNPCInteraction(npc);
                 }
             });
             
             currentMapData.exits.forEach(exit => {
-                const dist = Math.sqrt(
-                    Math.pow(playerX - exit.x, 2) + 
-                    Math.pow(playerY - exit.y, 2)
-                );
+                const horizontalDist = Math.abs(playerX - exit.x);
+                const verticalDist = Math.abs(playerY - exit.y);
                 
-                if (dist < 50) {
+                if (horizontalDist < 70 && verticalDist < 150) {
                     changeMap(exit.to);
                 }
             });
@@ -1532,6 +1526,30 @@
             advanceTime();
         }
         
+        function getClickedElement(x, y) {
+            for (const loc of currentMapData.locations) {
+                const dist = Math.sqrt(Math.pow(x - loc.x, 2) + Math.pow(y - loc.y, 2));
+                if (dist < 60) return { type: 'location', data: loc };
+            }
+            
+            for (const npc of currentMapData.npcs) {
+                const dist = Math.sqrt(Math.pow(x - npc.x, 2) + Math.pow(y - npc.y, 2));
+                if (dist < 50) return { type: 'npc', data: npc };
+            }
+            
+            for (const item of currentMapData.items) {
+                const dist = Math.sqrt(Math.pow(x - item.x, 2) + Math.pow(y - item.y, 2));
+                if (dist < 40) return { type: 'item', data: item };
+            }
+            
+            for (const exit of currentMapData.exits) {
+                const dist = Math.sqrt(Math.pow(x - exit.x, 2) + Math.pow(y - exit.y, 2));
+                if (dist < 50) return { type: 'exit', data: exit };
+            }
+            
+            return null;
+        }
+        
         canvas.addEventListener('click', (e) => {
             if (!gameState.running) return;
             if (battleState.active) return;
@@ -1540,8 +1558,16 @@
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
             
-            gameState.targetX = x;
-            gameState.targetY = Math.max(canvas.height * 0.55, Math.min(canvas.height * 0.9, y));
+            const clicked = getClickedElement(x, y);
+            
+            if (clicked) {
+                gameState.targetX = clicked.data.x;
+                gameState.targetY = Math.max(canvas.height * 0.55, Math.min(canvas.height * 0.9, clicked.data.y + 100));
+            } else {
+                gameState.targetX = x;
+                gameState.targetY = Math.max(canvas.height * 0.55, Math.min(canvas.height * 0.9, y));
+            }
+            
             gameState.isMoving = true;
         });
         
