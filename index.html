@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>都市犬生 - 狗生模拟游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        #gameContainer {
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            position: relative;
+        }
+        
+        #gameCanvas {
+            display: block;
+            cursor: pointer;
+        }
+        
+        #uiLayer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        #statusBar {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: auto;
+        }
+        
+        .stat-box {
+            background: rgba(255,255,255,0.9);
+            padding: 8px 15px;
+            border-radius: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .stat-bar {
+            width: 100px;
+            height: 12px;
+            background: #ddd;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        .stat-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+        
+        .hunger-fill { background: linear-gradient(90deg, #ff6b6b, #ee5a52); }
+        .health-fill { background: linear-gradient(90deg, #51cf66, #40c057); }
+        .mood-fill { background: linear-gradient(90deg, #74c0fc, #4dabf7); }
+        
+        #infoBar {
+            position: absolute;
+            top: 60px;
+            left: 10px;
+            background: rgba(255,255,255,0.9);
+            padding: 10px 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            font-size: 13px;
+        }
+        
+        #dialogBox {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            background: rgba(255,255,255,0.95);
+            padding: 15px 20px;
+            border-radius: 15px;
+            box-shadow: 0 -2px 20px rgba(0,0,0,0.15);
+            pointer-events: auto;
+            display: none;
+        }
+        
+        #dialogBox.show {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        #dialogText {
+            margin-bottom: 10px;
+            line-height: 1.5;
+            color: #333;
+        }
+        
+        #dialogChoices {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .choice-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .choice-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        #battleUI {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+        }
+        
+        #battleUI.show {
+            display: flex;
+        }
+        
+        .battle-title {
+            color: #ff6b6b;
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .battle-arena {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 30px;
+        }
+        
+        .battle-character {
+            text-align: center;
+        }
+        
+        .battle-sprite {
+            width: 120px;
+            height: 120px;
+            background: #333;
+            border-radius: 50%;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 60px;
+            border: 4px solid #667eea;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+        }
+        
+        .battle-enemy .battle-sprite {
+            border-color: #ff6b6b;
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+        }
+        
+        .battle-name {
+            color: white;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .battle-hp-bar {
+            width: 150px;
+            height: 15px;
+            background: #444;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .battle-hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #51cf66, #40c057);
+            transition: width 0.5s ease;
+        }
+        
+        .battle-hp-text {
+            color: #aaa;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+        
+        .vs-text {
+            color: #ffd43b;
+            font-size: 40px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .battle-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .battle-btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .battle-btn.attack {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            color: white;
+        }
+        
+        .battle-btn.defend {
+            background: linear-gradient(135deg, #339af0, #228be6);
+            color: white;
+        }
+        
+        .battle-btn.flee {
+            background: linear-gradient(135deg, #868e96, #495057);
+            color: white;
+        }
+        
+        .battle-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+        
+        .battle-log {
+            margin-top: 20px;
+            color: #ccc;
+            font-size: 14px;
+            text-align: center;
+            max-width: 500px;
+            line-height: 1.6;
+        }
+        
+        #startScreen, #endScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+        }
+        
+        #startScreen.hidden, #endScreen.hidden {
+            display: none;
+        }
+        
+        .game-title {
+            font-size: 60px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+        
+        .game-subtitle {
+            font-size: 24px;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 40px;
+        }
+        
+        .start-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ffd43b 100%);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+        
+        .dog-icon {
+            font-size: 100px;
+            margin-bottom: 20px;
+            animation: bounce 1s ease-in-out infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .ending-title {
+            font-size: 48px;
+            font-weight: bold;
+            color: white;
+            margin-bottom: 20px;
+        }
+        
+        .ending-desc {
+            font-size: 20px;
+            color: rgba(255,255,255,0.9);
+            text-align: center;
+            max-width: 500px;
+            line-height: 1.8;
+            margin-bottom: 40px;
+        }
+        
+        .stats-summary {
+            background: rgba(255,255,255,0.2);
+            padding: 20px 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: left;
+        }
+        
+        .stats-summary h3 {
+            color: #ffd43b;
+            margin-bottom: 15px;
+        }
+        
+        .stats-summary p {
+            color: white;
+            margin: 8px 0;
+            font-size: 16px;
+        }
+        
+        #notification {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            pointer-events: auto;
+            display: none;
+            z-index: 100;
+        }
+        
+        #notification.show {
+            display: block;
+            animation: fadeInOut 2s ease;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+        
+        #actionMenu {
+            position: absolute;
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 10px;
+            box-shadow: 0 5px 30px rgba(0,0,0,0.2);
+            display: none;
+            pointer-events: auto;
+            z-index: 50;
+        }
+        
+        #actionMenu.show {
+            display: block;
+        }
+        
+        .action-item {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+            transition: background 0.2s;
+        }
+        
+        .action-item:hover {
+            background: rgba(102, 126, 234, 0.2);
+        }
+        
+        #dayDisplay {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #ffd43b, #fab005);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="900" height="600"></canvas>
+        
+        <div id="uiLayer">
+            <div id="startScreen">
+                <div class="dog-icon">🐕</div>
+                <h1 class="game-title">都市犬生</h1>
+                <p class="game-subtitle">一只狗的城市生存冒险</p>
+                <button class="start-btn" onclick="startGame()">开始游戏</button>
+            </div>
+            
+            <div id="endScreen" class="hidden">
+                <div class="dog-icon" id="endingIcon">🐕</div>
+                <h1 class="ending-title" id="endingTitle">游戏结束</h1>
+                <div class="stats-summary" id="statsSummary"></div>
+                <p class="ending-desc" id="endingDesc"></p>
+                <button class="start-btn" onclick="restartGame()">再来一次</button>
+            </div>
+            
+            <div id="statusBar" style="display: none;">
+                <div class="stat-box">
+                    <span>🍖</span>
+                    <div class="stat-bar">
+                        <div class="stat-fill hunger-fill" id="hungerBar" style="width: 100%;"></div>
+                    </div>
+                    <span id="hungerText">100%</span>
+                </div>
+                <div class="stat-box">
+                    <span>💚</span>
+                    <div class="stat-bar">
+                        <div class="stat-fill health-fill" id="healthBar" style="width: 100%;"></div>
+                    </div>
+                    <span id="healthText">100%</span>
+                </div>
+                <div class="stat-box">
+                    <span>😊</span>
+                    <div class="stat-bar">
+                        <div class="stat-fill mood-fill" id="moodBar" style="width: 100%;"></div>
+                    </div>
+                    <span id="moodText">100%</span>
+                </div>
+            </div>
+            
+            <div id="dayDisplay" style="display: none;">第 <span id="dayCount">1</span> 天</div>
+            
+            <div id="infoBar" style="display: none;">
+                <div><strong>名字：</strong><span id="dogName">旺财</span></div>
+                <div><strong>地盘：</strong><span id="territoryCount">0</span> 个街区</div>
+                <div><strong>饭票：</strong><span id="foodTicketCount">0</span> 个</div>
+            </div>
+            
+            <div id="dialogBox">
+                <div id="dialogText"></div>
+                <div id="dialogChoices"></div>
+            </div>
+            
+            <div id="actionMenu"></div>
+            
+            <div id="battleUI">
+                <div class="battle-title">⚔️ 战斗！</div>
+                <div class="battle-arena">
+                    <div class="battle-character">
+                        <div class="battle-sprite" id="playerBattleSprite">🐕</div>
+                        <div class="battle-name" id="playerBattleName">旺财</div>
+                        <div class="battle-hp-bar">
+                            <div class="battle-hp-fill" id="playerBattleHp" style="width: 100%;"></div>
+                        </div>
+                        <div class="battle-hp-text"><span id="playerHpText">100</span>/100 HP</div>
+                    </div>
+                    <div class="vs-text">VS</div>
+                    <div class="battle-character battle-enemy">
+                        <div class="battle-sprite" id="enemyBattleSprite">🐺</div>
+                        <div class="battle-name" id="enemyBattleName">流浪狗老大</div>
+                        <div class="battle-hp-bar">
+                            <div class="battle-hp-fill" id="enemyBattleHp" style="width: 100%;"></div>
+                        </div>
+                        <div class="battle-hp-text"><span id="enemyHpText">80</span>/80 HP</div>
+                    </div>
+                </div>
+                <div class="battle-log" id="battleLog">战斗开始！选择你的行动。</div>
+                <div class="battle-actions" id="battleActions">
+                    <button class="battle-btn attack" onclick="playerAction('attack')">🐾 攻击</button>
+                    <button class="battle-btn defend" onclick="playerAction('defend')">🛡️ 防御</button>
+                    <button class="battle-btn flee" onclick="playerAction('flee')">🏃 逃跑</button>
+                </div>
+            </div>
+            
+            <div id="notification"></div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let gameState = {
+            running: false,
+            day: 1,
+            time: 0,
+            dogName: '旺财',
+            hunger: 100,
+            health: 100,
+            mood: 100,
+            territory: 0,
+            foodTickets: 0,
+            battlesWon: 0,
+            battlesLost: 0,
+            interactions: 0,
+            currentMap: 'street1',
+            playerX: 450,
+            playerY: 400,
+            playerDirection: 1,
+            isMoving: false,
+            targetX: 450,
+            targetY: 400,
+            animationFrame: 0,
+            speed: 3
+        };
+        
+        const maps = {
+            street1: {
+                name: '繁华街道',
+                background: '#87CEEB',
+                groundColor: '#A9A9A9',
+                locations: [
+                    { x: 100, y: 200, type: 'restaurant', name: '美味餐厅', icon: '🏪' },
+                    { x: 700, y: 150, type: 'park', name: '城市公园', icon: '🌳' },
+                    { x: 150, y: 450, type: 'alley', name: '阴暗小巷', icon: '🏚️' },
+                    { x: 600, y: 480, type: 'home', name: '住户门口', icon: '🏠' },
+                    { x: 450, y: 250, type: 'shop', name: '便利店', icon: '🏬' }
+                ],
+                npcs: [
+                    { x: 300, y: 300, type: 'human', name: '上班族', icon: '👨‍💼', friendly: true },
+                    { x: 550, y: 350, type: 'dog', name: '流浪狗小黄', icon: '🐕', friendly: false, hp: 60, attack: 8 },
+                    { x: 200, y: 180, type: 'cat', name: '高傲的猫', icon: '🐱', friendly: false }
+                ],
+                items: [
+                    { x: 400, y: 500, type: 'food', name: '骨头', icon: '🦴', effect: { hunger: 30 } }
+                ],
+                exits: [
+                    { x: 850, y: 300, to: 'street2', direction: 'right' },
+                    { x: 50, y: 300, to: 'market', direction: 'left' }
+                ]
+            },
+            street2: {
+                name: '老旧街区',
+                background: '#B0C4DE',
+                groundColor: '#696969',
+                locations: [
+                    { x: 150, y: 180, type: 'dump', name: '垃圾堆', icon: '🗑️' },
+                    { x: 650, y: 200, type: 'doghouse', name: '狗窝聚集地', icon: '🏕️' },
+                    { x: 400, y: 450, type: 'construction', name: '工地', icon: '🏗️' }
+                ],
+                npcs: [
+                    { x: 350, y: 280, type: 'dog', name: '街区狗王', icon: '🐺', friendly: false, hp: 100, attack: 15, isBoss: true },
+                    { x: 600, y: 350, type: 'dog', name: '狗王手下', icon: '🐕', friendly: false, hp: 50, attack: 6 },
+                    { x: 200, y: 400, type: 'human', name: '好心老奶奶', icon: '👵', friendly: true }
+                ],
+                items: [
+                    { x: 180, y: 220, type: 'food', name: '剩饭', icon: '🍚', effect: { hunger: 20 } },
+                    { x: 700, y: 400, type: 'medicine', name: '草药', icon: '🌿', effect: { health: 30 } }
+                ],
+                exits: [
+                    { x: 50, y: 300, to: 'street1', direction: 'left' }
+                ]
+            },
+            market: {
+                name: '热闹市场',
+                background: '#FFE4B5',
+                groundColor: '#D2B48C',
+                locations: [
+                    { x: 200, y: 180, type: 'meatshop', name: '肉摊', icon: '🥩' },
+                    { x: 500, y: 150, type: 'fruitstall', name: '水果摊', icon: '🍎' },
+                    { x: 700, y: 400, type: 'petshop', name: '宠物店', icon: '🐾' }
+                ],
+                npcs: [
+                    { x: 350, y: 300, type: 'human', name: '热情摊主', icon: '👨‍🍳', friendly: true },
+                    { x: 600, y: 280, type: 'dog', name: '野狗阿灰', icon: '🐕', friendly: false, hp: 70, attack: 10 }
+                ],
+                items: [
+                    { x: 250, y: 350, type: 'food', name: '肉块', icon: '🍖', effect: { hunger: 50 } }
+                ],
+                exits: [
+                    { x: 850, y: 300, to: 'street1', direction: 'right' }
+                ]
+            }
+        };
+        
+        let currentMapData = maps[gameState.currentMap];
+        
+        let battleState = {
+            active: false,
+            enemy: null,
+            playerHp: 100,
+            playerMaxHp: 100,
+            enemyHp: 0,
+            enemyMaxHp: 0,
+            isDefending: false
+        };
+        
+        const locationInteractions = {
+            restaurant: {
+                dialog: '餐厅门口飘来诱人的香味，你该怎么做？',
+                choices: [
+                    { text: '🐕 卖萌乞食', action: 'beg' },
+                    { text: '🗑️ 翻找垃圾桶', action: 'trash' },
+                    { text: '🚶 离开', action: 'leave' }
+                ]
+            },
+            park: {
+                dialog: '公园里有很多人在散步，还有其他动物。',
+                choices: [
+                    { text: '🏃 自由奔跑', action: 'run' },
+                    { text: '🐾 寻找食物', action: 'search' },
+                    { text: '🚶 离开', action: 'leave' }
+                ]
+            },
+            alley: {
+                dialog: '阴暗的小巷里散发着奇怪的气味，这里可能有食物也可能有危险。',
+                choices: [
+                    { text: '🔍 探索小巷', action: 'explore' },
+                    { text: '🚶 离开', action: 'leave' }
+                ]
+            },
+            home: {
+                dialog: '住户门口，有人在家吗？',
+                choices: [
+                    { text: '🚪 敲门（汪汪叫）', action: 'knock' },
+                    { text: '🚶 离开', action: 'leave' }
+                ]
+            },
+            shop: {
+                dialog: '便利店里有很多好吃的，但是店长看起来很凶。',
+                choices: [
+                    { text: '🐕 尝试进去', action: 'enter' },
+                    { text: '🚶 离开', action: 'leave' }
+                ]
+            },
+            dump: {
+                dialog: '垃圾堆！这里可能有好东西！',
+                choices: [
+                    { text: '🔍 仔细翻找', action: 'search' },
+                    { text: '🚶 离开', action: 'leave' }
+                ]
+            },
+            doghouse: {
+                dialog: '这里是流浪狗的聚集地，空气中弥漫着紧张的气息。',
+                choices: [
+                    { text: '😎 宣誓主权', action: 'claim' },
+                    { text: '🤝 尝试交朋友', action: 'befriend' },
+                    { text: '🚶 离开', action: 'leave' }
+                ]
+            },
+            construction: {
+                dialog: '工地上有很多危险的东西，但也可能有工人留下的食物。',
+                choices: [
+                    { text: '🔍 冒险探索', action: 'explore' },
+                    { text: '🚶 离开', action: 'leave' }
+                ]
+            },
+            meatshop: {
+                dialog: '肉摊！到处都是肉的香味！摊主正在忙。',
+                choices: [
+                    { text: '🐕 卖萌乞肉', action: 'beg' },
+                    { text: '👀 等待机会', action: 'wait' },
+                    { text: '🚶 离开', action: 'leave' }
+                ]
+            },
+            fruitstall: {
+                dialog: '水果摊虽然不是最爱，但饿的时候什么都好吃。',
+                choices: [
+                    { text: '🐕 乞讨水果', action: 'beg' },
+                    { text: '🚶 离开', action: 'leave' }
+                ]
+            },
+            petshop: {
+                dialog: '宠物店里有各种狗粮和玩具，但是需要钱才能买。',
+                choices: [
+                    { text: '🐾 展示可爱', action: 'showoff' },
+                    { text: '🚶 离开', action: 'leave' }
+                ]
+            }
+        };
+        
+        function handleLocationAction(location, action) {
+            hideDialog();
+            
+            switch(action) {
+                case 'beg':
+                    if (Math.random() > 0.4) {
+                        changeStat('hunger', 40);
+                        changeStat('mood', 10);
+                        showNotification('🍖 成功乞讨到食物！');
+                        if (Math.random() > 0.7) {
+                            gameState.foodTickets++;
+                            showNotification('👤 获得了一个人类饭票！');
+                        }
+                    } else {
+                        changeStat('mood', -10);
+                        showNotification('😞 被赶走了...');
+                    }
+                    break;
+                    
+                case 'trash':
+                    if (Math.random() > 0.3) {
+                        changeStat('hunger', 20);
+                        if (Math.random() > 0.7) {
+                            changeStat('health', -15);
+                            showNotification('🤢 吃到了不干净的东西，健康下降！');
+                        } else {
+                            showNotification('🦴 找到一些残羹剩饭！');
+                        }
+                    } else {
+                        showNotification('😞 什么都没找到...');
+                    }
+                    break;
+                    
+                case 'run':
+                    changeStat('mood', 20);
+                    changeStat('hunger', -5);
+                    showNotification('🏃 好开心！自由奔跑的感觉真棒！');
+                    break;
+                    
+                case 'search':
+                    if (Math.random() > 0.5) {
+                        changeStat('hunger', 25);
+                        showNotification('🦴 找到了一些食物！');
+                    } else {
+                        changeStat('hunger', -5);
+                        showNotification('😞 没找到什么...');
+                    }
+                    break;
+                    
+                case 'explore':
+                    const exploreRoll = Math.random();
+                    if (exploreRoll > 0.6) {
+                        changeStat('hunger', 30);
+                        changeStat('mood', 10);
+                        showNotification('🎉 发现了宝藏！好多好吃的！');
+                    } else if (exploreRoll > 0.3) {
+                        changeStat('health', -20);
+                        changeStat('mood', -15);
+                        showNotification('💥 遇到了危险！受伤了！');
+                    } else {
+                        changeStat('hunger', -5);
+                        showNotification('😐 什么都没发生...');
+                    }
+                    break;
+                    
+                case 'knock':
+                    if (Math.random() > 0.5) {
+                        changeStat('hunger', 35);
+                        gameState.foodTickets++;
+                        showNotification('👤 住户很喜欢你！给你食物，还成为了饭票！');
+                    } else {
+                        changeStat('mood', -10);
+                        showNotification('😞 没人开门，或者被赶走了...');
+                    }
+                    break;
+                    
+                case 'enter':
+                    if (Math.random() > 0.7) {
+                        changeStat('hunger', 50);
+                        showNotification('🎉 成功偷到了食物！');
+                    } else {
+                        changeStat('health', -10);
+                        changeStat('mood', -20);
+                        showNotification('💥 被店长发现并打了！');
+                    }
+                    break;
+                    
+                case 'claim':
+                    const enemy = currentMapData.npcs.find(n => n.isBoss);
+                    if (enemy) {
+                        startBattle(enemy);
+                    } else {
+                        gameState.territory++;
+                        changeStat('mood', 30);
+                        showNotification('👑 你成为了这里的新王者！');
+                    }
+                    break;
+                    
+                case 'befriend':
+                    if (Math.random() > 0.5) {
+                        changeStat('mood', 25);
+                        showNotification('🐕 交了一些狗朋友！');
+                    } else {
+                        changeStat('mood', -10);
+                        showNotification('😞 它们不领情...');
+                    }
+                    break;
+                    
+                case 'wait':
+                    if (Math.random() > 0.6) {
+                        changeStat('hunger', 45);
+                        showNotification('🍖 摊主不注意，成功叼走一块肉！');
+                    } else {
+                        showNotification('😐 没找到机会...');
+                    }
+                    break;
+                    
+                case 'showoff':
+                    if (Math.random() > 0.4) {
+                        changeStat('mood', 20);
+                        changeStat('hunger', 30);
+                        showNotification('🐾 店员很喜欢你！给了你免费的狗粮！');
+                    } else {
+                        showNotification('😞 没人理你...');
+                    }
+                    break;
+                    
+                case 'leave':
+                    break;
+            }
+            
+            advanceTime();
+            gameState.interactions++;
+        }
+        
+        function handleNPCInteraction(npc) {
+            gameState.interactions++;
+            
+            if (npc.type === 'human' && npc.friendly) {
+                showDialog(
+                    `遇到了${npc.name}，看起来很友好！`,
+                    [
+                        { text: '🐕 摇尾巴卖萌', action: () => interactWithHuman(npc, 'cute') },
+                        { text: '🚶 走开', action: hideDialog }
+                    ]
+                );
+            } else if (npc.type === 'dog') {
+                if (npc.friendly) {
+                    showDialog(
+                        `${npc.name}看起来很友善。`,
+                        [
+                            { text: '🐾 打招呼', action: () => interactWithDog(npc, 'friendly') },
+                            { text: '🚶 走开', action: hideDialog }
+                        ]
+                    );
+                } else {
+                    showDialog(
+                        `${npc.name}对你龇牙咧嘴，看起来很有敌意！`,
+                        [
+                            { text: '⚔️ 发起挑战', action: () => startBattle(npc) },
+                            { text: '😰 示弱求和', action: () => interactWithDog(npc, 'submit') },
+                            { text: '🏃 逃跑', action: () => interactWithDog(npc, 'flee') }
+                        ]
+                    );
+                }
+            } else if (npc.type === 'cat') {
+                showDialog(
+                    `${npc.name}高傲地看着你，完全不把你放在眼里。`,
+                    [
+                        { text: '😤 挑衅猫', action: () => interactWithCat(npc, 'provoke') },
+                        { text: '🤝 尝试交朋友', action: () => interactWithCat(npc, 'friend') },
+                        { text: '🚶 不理它', action: hideDialog }
+                    ]
+                );
+            }
+        }
+        
+        function interactWithHuman(npc, action) {
+            hideDialog();
+            
+            if (action === 'cute') {
+                if (Math.random() > 0.3) {
+                    changeStat('hunger', 35);
+                    changeStat('mood', 15);
+                    if (Math.random() > 0.6) {
+                        gameState.foodTickets++;
+                        showNotification(`👤 ${npc.name}成为了你的饭票！`);
+                    } else {
+                        showNotification(`🍖 ${npc.name}给了你食物！`);
+                    }
+                } else {
+                    showNotification(`😞 ${npc.name}只是摸了摸你就走了...`);
+                }
+            }
+            
+            advanceTime();
+        }
+        
+        function interactWithDog(npc, action) {
+            hideDialog();
+            
+            if (action === 'friendly') {
+                if (Math.random() > 0.4) {
+                    changeStat('mood', 20);
+                    showNotification('🐕 交了个狗朋友！');
+                } else {
+                    showNotification('😐 对方不太感兴趣...');
+                }
+            } else if (action === 'submit') {
+                changeStat('mood', -20);
+                showNotification('😔 你夹着尾巴溜走了，心情很低落...');
+            } else if (action === 'flee') {
+                changeStat('mood', -10);
+                showNotification('🏃 你跑掉了！');
+            }
+            
+            advanceTime();
+        }
+        
+        function interactWithCat(npc, action) {
+            hideDialog();
+            
+            if (action === 'provoke') {
+                if (Math.random() > 0.5) {
+                    changeStat('health', -15);
+                    changeStat('mood', -10);
+                    showNotification('🐱💥 被猫挠了！猫太可怕了！');
+                } else {
+                    changeStat('mood', -5);
+                    showNotification('😼 猫只是鄙视地看了你一眼就走了...');
+                }
+            } else if (action === 'friend') {
+                if (Math.random() > 0.8) {
+                    changeStat('mood', 30);
+                    showNotification('🎉 奇迹！你和猫成为了朋友！');
+                } else {
+                    changeStat('mood', -5);
+                    showNotification('😼 猫完全不理你...');
+                }
+            }
+            
+            advanceTime();
+        }
+        
+        function startBattle(enemy) {
+            hideDialog();
+            
+            battleState = {
+                active: true,
+                enemy: enemy,
+                playerHp: Math.floor(gameState.health),
+                playerMaxHp: 100,
+                enemyHp: enemy.hp || 60,
+                enemyMaxHp: enemy.hp || 60,
+                isDefending: false
+            };
+            
+            document.getElementById('battleUI').classList.add('show');
+            document.getElementById('playerBattleName').textContent = gameState.dogName;
+            document.getElementById('enemyBattleName').textContent = enemy.name;
+            document.getElementById('enemyBattleSprite').textContent = enemy.icon;
+            updateBattleUI();
+            updateBattleLog('战斗开始！面对' + enemy.name + '，选择你的行动！');
+        }
+        
+        function playerAction(action) {
+            if (!battleState.active) return;
+            
+            battleState.isDefending = false;
+            let message = '';
+            
+            const playerAtk = 10 + Math.floor(gameState.mood / 20);
+            const enemyAtk = battleState.enemy.attack || 8;
+            
+            if (action === 'attack') {
+                const damage = Math.floor(playerAtk * (0.7 + Math.random() * 0.6));
+                battleState.enemyHp -= damage;
+                message = `🐕 你发动攻击，造成 ${damage} 点伤害！`;
+                
+                if (battleState.enemyHp <= 0) {
+                    battleState.enemyHp = 0;
+                    endBattle(true);
+                    return;
+                }
+                
+                const enemyDamage = Math.floor(enemyAtk * (0.7 + Math.random() * 0.6));
+                battleState.playerHp -= enemyDamage;
+                message += `\n${battleState.enemy.icon} ${battleState.enemy.name}反击，造成 ${enemyDamage} 点伤害！`;
+                
+                if (battleState.playerHp <= 0) {
+                    battleState.playerHp = 0;
+                    endBattle(false);
+                    return;
+                }
+                
+            } else if (action === 'defend') {
+                battleState.isDefending = true;
+                const reducedDamage = Math.floor((enemyAtk * (0.7 + Math.random() * 0.6)) * 0.3);
+                battleState.playerHp -= reducedDamage;
+                message = `🛡️ 你采取防御姿态，只受到 ${reducedDamage} 点伤害！`;
+                
+                if (battleState.playerHp <= 0) {
+                    battleState.playerHp = 0;
+                    endBattle(false);
+                    return;
+                }
+                
+            } else if (action === 'flee') {
+                if (Math.random() > 0.3) {
+                    message = '🏃 你成功逃脱了！';
+                    updateBattleLog(message);
+                    setTimeout(() => {
+                        battleState.active = false;
+                        document.getElementById('battleUI').classList.remove('show');
+                        changeStat('mood', -15);
+                    }, 1500);
+                    return;
+                } else {
+                    const damage = Math.floor(enemyAtk * 1.5);
+                    battleState.playerHp -= damage;
+                    message = `💥 逃跑失败！被攻击，受到 ${damage} 点伤害！`;
+                    
+                    if (battleState.playerHp <= 0) {
+                        battleState.playerHp = 0;
+                        endBattle(false);
+                        return;
+                    }
+                }
+            }
+            
+            updateBattleUI();
+            updateBattleLog(message);
+        }
+        
+        function endBattle(playerWon) {
+            battleState.active = false;
+            const enemy = battleState.enemy;
+            
+            if (playerWon) {
+                gameState.battlesWon++;
+                changeStat('mood', 30);
+                gameState.health = battleState.playerHp;
+                
+                if (enemy.isBoss) {
+                    gameState.territory++;
+                    updateBattleLog(`🎉 胜利！你打败了${enemy.name}，成为了新的街区狗王！`);
+                } else {
+                    updateBattleLog(`🎉 胜利！你打败了${enemy.name}！`);
+                }
+                
+                setTimeout(() => {
+                    document.getElementById('battleUI').classList.remove('show');
+                    showNotification('⚔️ 战斗胜利！');
+                    
+                    const index = currentMapData.npcs.indexOf(enemy);
+                    if (index > -1) {
+                        currentMapData.npcs.splice(index, 1);
+                    }
+                }, 2000);
+                
+            } else {
+                gameState.battlesLost++;
+                changeStat('mood', -30);
+                gameState.health = Math.max(10, battleState.playerHp);
+                
+                updateBattleLog(`💀 战败...你被${enemy.name}打败了...`);
+                
+                setTimeout(() => {
+                    document.getElementById('battleUI').classList.remove('show');
+                    showNotification('💔 战斗失败...');
+                    
+                    gameState.playerX = 450;
+                    gameState.playerY = 400;
+                }, 2000);
+            }
+        }
+        
+        function updateBattleUI() {
+            const playerPercent = (battleState.playerHp / battleState.playerMaxHp) * 100;
+            const enemyPercent = (battleState.enemyHp / battleState.enemyMaxHp) * 100;
+            
+            document.getElementById('playerBattleHp').style.width = playerPercent + '%';
+            document.getElementById('enemyBattleHp').style.width = enemyPercent + '%';
+            document.getElementById('playerHpText').textContent = battleState.playerHp;
+            document.getElementById('enemyHpText').textContent = battleState.enemyHp;
+        }
+        
+        function updateBattleLog(text) {
+            document.getElementById('battleLog').textContent = text;
+        }
+        
+        function advanceTime() {
+            gameState.time += 1;
+            
+            if (gameState.time >= 10) {
+                gameState.time = 0;
+                gameState.day++;
+                document.getElementById('dayCount').textContent = gameState.day;
+                
+                changeStat('hunger', -15);
+                changeStat('mood', -5);
+                
+                if (gameState.foodTickets > 0) {
+                    changeStat('hunger', 20);
+                    showNotification('🍖 饭票给你送来了食物！');
+                }
+                
+                checkEndings();
+            }
+        }
+        
+        function checkEndings() {
+            if (gameState.health <= 0) {
+                endGame('death');
+                return;
+            }
+            
+            if (gameState.hunger <= 0) {
+                changeStat('health', -20);
+                showNotification('😫 太饿了！健康下降！');
+                if (gameState.health <= 0) {
+                    endGame('starvation');
+                    return;
+                }
+            }
+            
+            if (gameState.territory >= 3) {
+                endGame('king');
+                return;
+            }
+            
+            if (gameState.foodTickets >= 5) {
+                endGame('loved');
+                return;
+            }
+            
+            if (gameState.day >= 30) {
+                endGame('survivor');
+                return;
+            }
+            
+            if (gameState.mood <= 0 && gameState.day >= 10) {
+                endGame('depressed');
+                return;
+            }
+        }
+        
+        function endGame(endingType) {
+            gameState.running = false;
+            
+            let ending = {
+                title: '',
+                desc: '',
+                icon: '🐕'
+            };
+            
+            switch(endingType) {
+                case 'death':
+                    ending.title = '💀 生命终结';
+                    ending.desc = '你的身体再也支撑不住了...在这个冰冷的城市角落，你永远地闭上了眼睛。也许来生，会有一个温暖的家在等着你。';
+                    ending.icon = '💔';
+                    break;
+                    
+                case 'starvation':
+                    ending.title = '😵 饥饿而死';
+                    ending.desc = '你再也无法抵抗饥饿的侵袭...在这个繁华却冷漠的城市，食物成了最奢侈的梦想。每一只流浪狗都在为生存而战，但你输了。';
+                    ending.icon = '💀';
+                    break;
+                    
+                case 'king':
+                    ending.title = '👑 街区狗王';
+                    ending.desc = '经过无数次战斗，你终于统一了这一带的所有街区！其他的狗都对你敬畏三分，人类也对你刮目相看。虽然没有温暖的家，但你赢得了尊重和地盘。这，就是你的都市传奇！';
+                    ending.icon = '🐺';
+                    break;
+                    
+                case 'loved':
+                    ending.title = '💕 人见人爱';
+                    ending.desc = '你用可爱和真诚赢得了众多人类的心！现在有好多人愿意给你食物，甚至有人想把你带回家。从一只流浪狗变成了大家的宠儿，你证明了爱是不分物种的！';
+                    ending.icon = '🥰';
+                    break;
+                    
+                case 'survivor':
+                    ending.title = '🏆 终极生存者';
+                    ending.desc = '30天！你在这个充满挑战的城市生存了整整一个月！经历了饥饿、危险、战斗和孤独，但你从未放弃。你是一只真正的街头生存专家，都市犬生的传奇由你书写！';
+                    ending.icon = '🏅';
+                    break;
+                    
+                case 'depressed':
+                    ending.title = '😢 忧郁的灵魂';
+                    ending.desc = '长期的饥饿、战斗失败和孤独让你失去了对生活的热情。曾经充满活力的你，现在只想找一个安静的角落待着。也许...是时候换一种生活方式了。';
+                    ending.icon = '😔';
+                    break;
+            }
+            
+            document.getElementById('endingTitle').textContent = ending.title;
+            document.getElementById('endingDesc').textContent = ending.desc;
+            document.getElementById('endingIcon').textContent = ending.icon;
+            
+            const statsHtml = `
+                <h3>📊 游戏统计</h3>
+                <p>🕐 生存天数：${gameState.day} 天</p>
+                <p>⚔️ 战斗胜利：${gameState.battlesWon} 次</p>
+                <p>💀 战斗失败：${gameState.battlesLost} 次</p>
+                <p>🎯 互动次数：${gameState.interactions} 次</p>
+                <p>👑 拥有地盘：${gameState.territory} 个</p>
+                <p>👤 人类饭票：${gameState.foodTickets} 个</p>
+            `;
+            document.getElementById('statsSummary').innerHTML = statsHtml;
+            
+            document.getElementById('endScreen').classList.remove('hidden');
+        }
+        
+        function changeStat(stat, amount) {
+            if (stat === 'hunger') {
+                gameState.hunger = Math.max(0, Math.min(100, gameState.hunger + amount));
+            } else if (stat === 'health') {
+                gameState.health = Math.max(0, Math.min(100, gameState.health + amount));
+            } else if (stat === 'mood') {
+                gameState.mood = Math.max(0, Math.min(100, gameState.mood + amount));
+            }
+            
+            updateUI();
+            checkEndings();
+        }
+        
+        function updateUI() {
+            document.getElementById('hungerBar').style.width = gameState.hunger + '%';
+            document.getElementById('hungerText').textContent = Math.floor(gameState.hunger) + '%';
+            
+            document.getElementById('healthBar').style.width = gameState.health + '%';
+            document.getElementById('healthText').textContent = Math.floor(gameState.health) + '%';
+            
+            document.getElementById('moodBar').style.width = gameState.mood + '%';
+            document.getElementById('moodText').textContent = Math.floor(gameState.mood) + '%';
+            
+            document.getElementById('territoryCount').textContent = gameState.territory;
+            document.getElementById('foodTicketCount').textContent = gameState.foodTickets;
+        }
+        
+        function showNotification(text) {
+            const notif = document.getElementById('notification');
+            notif.textContent = text;
+            notif.classList.add('show');
+            
+            setTimeout(() => {
+                notif.classList.remove('show');
+            }, 2000);
+        }
+        
+        function showDialog(text, choices) {
+            const dialogBox = document.getElementById('dialogBox');
+            const dialogText = document.getElementById('dialogText');
+            const dialogChoices = document.getElementById('dialogChoices');
+            
+            dialogText.textContent = text;
+            dialogChoices.innerHTML = '';
+            
+            choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = choice.text;
+                btn.onclick = choice.action;
+                dialogChoices.appendChild(btn);
+            });
+            
+            dialogBox.classList.add('show');
+        }
+        
+        function hideDialog() {
+            document.getElementById('dialogBox').classList.remove('show');
+        }
+        
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawBackground();
+            drawGround();
+            drawExits();
+            drawLocations();
+            drawItems();
+            drawNPCs();
+            drawPlayer();
+        }
+        
+        function drawBackground() {
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height * 0.6);
+            gradient.addColorStop(0, currentMapData.background);
+            gradient.addColorStop(1, '#E0E0E0');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(0, canvas.height * 0.55, canvas.width, canvas.height * 0.45);
+            
+            ctx.strokeStyle = '#FFD700';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([30, 20]);
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height * 0.75);
+            ctx.lineTo(canvas.width, canvas.height * 0.75);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+        
+        function drawGround() {
+            ctx.fillStyle = '#808080';
+            ctx.fillRect(0, canvas.height * 0.5, canvas.width, 20);
+        }
+        
+        function drawLocations() {
+            currentMapData.locations.forEach(loc => {
+                ctx.fillStyle = 'rgba(102, 126, 234, 0.2)';
+                ctx.beginPath();
+                ctx.arc(loc.x, loc.y, 40, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.font = '40px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(loc.icon, loc.x, loc.y);
+                
+                ctx.font = 'bold 14px Microsoft YaHei';
+                ctx.fillStyle = '#333';
+                ctx.fillText(loc.name, loc.x, loc.y + 50);
+            });
+        }
+        
+        function drawItems() {
+            currentMapData.items.forEach(item => {
+                ctx.font = '30px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(item.icon, item.x, item.y);
+            });
+        }
+        
+        function drawNPCs() {
+            currentMapData.npcs.forEach(npc => {
+                if (!npc.friendly && npc.type === 'dog') {
+                    ctx.fillStyle = 'rgba(255, 107, 107, 0.2)';
+                    ctx.beginPath();
+                    ctx.arc(npc.x, npc.y, 35, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                ctx.font = '35px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(npc.icon, npc.x, npc.y);
+                
+                ctx.font = '12px Microsoft YaHei';
+                ctx.fillStyle = npc.friendly ? '#51cf66' : '#ff6b6b';
+                ctx.fillText(npc.name, npc.x, npc.y + 35);
+            });
+        }
+        
+        function drawExits() {
+            currentMapData.exits.forEach(exit => {
+                ctx.font = '30px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                const arrow = exit.direction === 'right' ? '➡️' : '⬅️';
+                ctx.fillText(arrow, exit.x, exit.y);
+                
+                ctx.font = 'bold 12px Microsoft YaHei';
+                ctx.fillStyle = '#667eea';
+                const targetMap = maps[exit.to];
+                ctx.fillText(targetMap.name, exit.x, exit.y + 25);
+            });
+        }
+        
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(gameState.playerX, gameState.playerY);
+            
+            if (gameState.playerDirection === -1) {
+                ctx.scale(-1, 1);
+            }
+            
+            const bounce = gameState.isMoving ? Math.sin(gameState.animationFrame * 0.3) * 3 : 0;
+            
+            ctx.font = '45px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🐕', 0, bounce);
+            
+            ctx.restore();
+            
+            ctx.fillStyle = 'rgba(102, 126, 234, 0.1)';
+            ctx.beginPath();
+            ctx.arc(gameState.playerX, gameState.playerY, 30, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        function update() {
+            if (!gameState.running) return;
+            
+            gameState.animationFrame++;
+            
+            if (gameState.isMoving) {
+                const dx = gameState.targetX - gameState.playerX;
+                const dy = gameState.targetY - gameState.playerY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance > gameState.speed) {
+                    gameState.playerX += (dx / distance) * gameState.speed;
+                    gameState.playerY += (dy / distance) * gameState.speed;
+                    
+                    if (dx > 0) gameState.playerDirection = 1;
+                    else if (dx < 0) gameState.playerDirection = -1;
+                } else {
+                    gameState.playerX = gameState.targetX;
+                    gameState.playerY = gameState.targetY;
+                    gameState.isMoving = false;
+                    
+                    checkInteractions();
+                }
+            }
+        }
+        
+        function checkInteractions() {
+            const playerX = gameState.playerX;
+            const playerY = gameState.playerY;
+            
+            currentMapData.items = currentMapData.items.filter(item => {
+                const dist = Math.sqrt(
+                    Math.pow(playerX - item.x, 2) + 
+                    Math.pow(playerY - item.y, 2)
+                );
+                
+                if (dist < 50) {
+                    if (item.effect.hunger) {
+                        changeStat('hunger', item.effect.hunger);
+                    }
+                    if (item.effect.health) {
+                        changeStat('health', item.effect.health);
+                    }
+                    showNotification(`✨ 获得了${item.name}！`);
+                    advanceTime();
+                    return false;
+                }
+                return true;
+            });
+            
+            currentMapData.locations.forEach(loc => {
+                const horizontalDist = Math.abs(playerX - loc.x);
+                const verticalDist = Math.abs(playerY - loc.y);
+                
+                if (horizontalDist < 80 && verticalDist < 200) {
+                    const interaction = locationInteractions[loc.type];
+                    if (interaction) {
+                        const choices = interaction.choices.map(c => ({
+                            text: c.text,
+                            action: () => handleLocationAction(loc, c.action)
+                        }));
+                        showDialog(interaction.dialog, choices);
+                    }
+                }
+            });
+            
+            currentMapData.npcs.forEach(npc => {
+                const horizontalDist = Math.abs(playerX - npc.x);
+                const verticalDist = Math.abs(playerY - npc.y);
+                
+                if (horizontalDist < 70 && verticalDist < 150) {
+                    handleNPCInteraction(npc);
+                }
+            });
+            
+            currentMapData.exits.forEach(exit => {
+                const horizontalDist = Math.abs(playerX - exit.x);
+                const verticalDist = Math.abs(playerY - exit.y);
+                
+                if (horizontalDist < 70 && verticalDist < 150) {
+                    changeMap(exit.to);
+                }
+            });
+        }
+        
+        function changeMap(mapId) {
+            gameState.currentMap = mapId;
+            currentMapData = maps[mapId];
+            
+            gameState.playerX = 450;
+            gameState.playerY = 400;
+            gameState.isMoving = false;
+            
+            showNotification(`🚶 来到了${currentMapData.name}！`);
+            advanceTime();
+        }
+        
+        function getClickedElement(x, y) {
+            for (const loc of currentMapData.locations) {
+                const dist = Math.sqrt(Math.pow(x - loc.x, 2) + Math.pow(y - loc.y, 2));
+                if (dist < 60) return { type: 'location', data: loc };
+            }
+            
+            for (const npc of currentMapData.npcs) {
+                const dist = Math.sqrt(Math.pow(x - npc.x, 2) + Math.pow(y - npc.y, 2));
+                if (dist < 50) return { type: 'npc', data: npc };
+            }
+            
+            for (const item of currentMapData.items) {
+                const dist = Math.sqrt(Math.pow(x - item.x, 2) + Math.pow(y - item.y, 2));
+                if (dist < 40) return { type: 'item', data: item };
+            }
+            
+            for (const exit of currentMapData.exits) {
+                const dist = Math.sqrt(Math.pow(x - exit.x, 2) + Math.pow(y - exit.y, 2));
+                if (dist < 50) return { type: 'exit', data: exit };
+            }
+            
+            return null;
+        }
+        
+        canvas.addEventListener('click', (e) => {
+            if (!gameState.running) return;
+            if (battleState.active) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const clicked = getClickedElement(x, y);
+            
+            if (clicked) {
+                gameState.targetX = clicked.data.x;
+                gameState.targetY = Math.max(canvas.height * 0.55, Math.min(canvas.height * 0.9, clicked.data.y + 100));
+            } else {
+                gameState.targetX = x;
+                gameState.targetY = Math.max(canvas.height * 0.55, Math.min(canvas.height * 0.9, y));
+            }
+            
+            gameState.isMoving = true;
+        });
+        
+        function gameLoop() {
+            update();
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function startGame() {
+            gameState = {
+                running: true,
+                day: 1,
+                time: 0,
+                dogName: '旺财',
+                hunger: 100,
+                health: 100,
+                mood: 100,
+                territory: 0,
+                foodTickets: 0,
+                battlesWon: 0,
+                battlesLost: 0,
+                interactions: 0,
+                currentMap: 'street1',
+                playerX: 450,
+                playerY: 400,
+                playerDirection: 1,
+                isMoving: false,
+                targetX: 450,
+                targetY: 400,
+                animationFrame: 0,
+                speed: 3
+            };
+            
+            maps.street1.npcs = [
+                { x: 300, y: 300, type: 'human', name: '上班族', icon: '👨‍💼', friendly: true },
+                { x: 550, y: 350, type: 'dog', name: '流浪狗小黄', icon: '🐕', friendly: false, hp: 60, attack: 8 },
+                { x: 200, y: 180, type: 'cat', name: '高傲的猫', icon: '🐱', friendly: false }
+            ];
+            
+            maps.street1.items = [
+                { x: 400, y: 500, type: 'food', name: '骨头', icon: '🦴', effect: { hunger: 30 } }
+            ];
+            
+            maps.street2.npcs = [
+                { x: 350, y: 280, type: 'dog', name: '街区狗王', icon: '🐺', friendly: false, hp: 100, attack: 15, isBoss: true },
+                { x: 600, y: 350, type: 'dog', name: '狗王手下', icon: '🐕', friendly: false, hp: 50, attack: 6 },
+                { x: 200, y: 400, type: 'human', name: '好心老奶奶', icon: '👵', friendly: true }
+            ];
+            
+            maps.street2.items = [
+                { x: 180, y: 220, type: 'food', name: '剩饭', icon: '🍚', effect: { hunger: 20 } },
+                { x: 700, y: 400, type: 'medicine', name: '草药', icon: '🌿', effect: { health: 30 } }
+            ];
+            
+            maps.market.npcs = [
+                { x: 350, y: 300, type: 'human', name: '热情摊主', icon: '👨‍🍳', friendly: true },
+                { x: 600, y: 280, type: 'dog', name: '野狗阿灰', icon: '🐕', friendly: false, hp: 70, attack: 10 }
+            ];
+            
+            maps.market.items = [
+                { x: 250, y: 350, type: 'food', name: '肉块', icon: '🍖', effect: { hunger: 50 } }
+            ];
+            
+            currentMapData = maps[gameState.currentMap];
+            battleState.active = false;
+            
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('statusBar').style.display = 'flex';
+            document.getElementById('dayDisplay').style.display = 'block';
+            document.getElementById('infoBar').style.display = 'block';
+            
+            updateUI();
+            showNotification('🐕 欢迎来到都市犬生！点击地图移动探索吧！');
+        }
+        
+        function restartGame() {
+            startGame();
+        }
+        
+        gameLoop();
+    </script>
+</body>
+</html>
